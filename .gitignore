@@ -1,0 +1,8 @@
+# build output
+*.exe
+*.o
+*.obj
+
+# player data next to the exe
+save/
+music/
