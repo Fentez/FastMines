@@ -57,14 +57,11 @@ The language is switched in Settings (O) or in the game menu.
 
 ## Discord activity
 
-Discord shows a game only for a registered Discord application, so it needs a one-time setup:
+Works out of the box. While the Discord app is running, your profile shows the mode, difficulty, level and game time. You can turn it off in Settings (O).
 
-1. Open <https://discord.com/developers/applications> → **New Application**. Its name is what Discord shows after "Playing", for example `FastMines`.
-2. Copy the **Application ID**.
-3. **Rich Presence → Art Assets**: upload [`docs/logo.png`](docs/logo.png) with the name `logo`.
-4. Put the ID into `DISCORD_APP_ID` in [`src/discord.h`](src/discord.h) and rebuild. Without rebuilding, you can add `discord.id=YOUR_ID` to `save\app.ini` instead.
+The game talks to the Discord app through its local pipe on a background thread: no SDK, no DLL, no network code. If Discord is closed, nothing happens.
 
-The game talks to the Discord app through its local pipe on a background thread: no SDK, no DLL, no network code. If Discord is closed, nothing happens. It can be turned off in Settings.
+To show a fork under its own name and icon, create an application at <https://discord.com/developers/applications>. Under **Rich Presence → Art Assets**, upload [`docs/logo.png`](docs/logo.png) with the name `logo`. Then put the **Application ID** into `DISCORD_APP_ID` in [`src/discord.h`](src/discord.h), or add `discord.id=YOUR_ID` to `save\app.ini`.
 
 ## Build
 

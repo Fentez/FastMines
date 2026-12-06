@@ -3,7 +3,7 @@
 // All pipe I/O runs on a background thread, so a missing or frozen Discord never blocks the game.
 // The Application ID comes from DISCORD_APP_ID below or from "discord.id=" in save\app.ini.
 
-static const wchar_t DISCORD_APP_ID[] = L"";
+static const wchar_t DISCORD_APP_ID[] = L"1579187917761286258";
 static const char DISCORD_LOGO[] = "logo";
 
 enum { DC_OFF, DC_NOID, DC_NODISCORD, DC_BADID, DC_LIVE };

@@ -57,14 +57,11 @@
 
 ## Активність у Discord
 
-Discord показує гру лише для зареєстрованого застосунку, тому потрібне одноразове налаштування:
+Працює одразу. Поки застосунок Discord запущений, у профілі видно режим, складність, рівень і час гри. Вимикається в налаштуваннях (O).
 
-1. Відкрий <https://discord.com/developers/applications> → **New Application**. Назва застосунку — це те, що Discord напише після «Грає в», наприклад `FastMines`.
-2. Скопіюй **Application ID**.
-3. **Rich Presence → Art Assets**: завантаж [`docs/logo.png`](docs/logo.png) з назвою `logo`.
-4. Встав ID у `DISCORD_APP_ID` у [`src/discord.h`](src/discord.h) і перезбери гру. Без перезбирання можна дописати `discord.id=ТВІЙ_ID` у `save\app.ini`.
+Гра спілкується із застосунком Discord через його локальний канал у фоновому потоці: без SDK, DLL і мережевого коду. Якщо Discord закритий, нічого не відбувається.
 
-Гра спілкується із застосунком Discord через його локальний канал у фоновому потоці: без SDK, DLL і мережевого коду. Якщо Discord закритий, нічого не відбувається. Вимикається в налаштуваннях.
+Щоб форк показувався у Discord під своєю назвою та іконкою, створи застосунок на <https://discord.com/developers/applications>. У розділі **Rich Presence → Art Assets** завантаж [`docs/logo.png`](docs/logo.png) з назвою `logo`. Потім встав його **Application ID** у `DISCORD_APP_ID` у [`src/discord.h`](src/discord.h) або допиши `discord.id=ТВІЙ_ID` у `save\app.ini`.
 
 ## Збирання
 
