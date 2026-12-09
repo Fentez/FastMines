@@ -116,6 +116,7 @@ static bool endlessBlock() {
 }
 static void setLevel(int l) {
     if (endlessBlock()) return;
+    abandonIfPlaying();
     diff = l;
     if (l < 3) setBoard(LEVELS[l].w, LEVELS[l].h, LEVELS[l].m);
     else setBoard(customW, customH, customM);
@@ -123,7 +124,6 @@ static void setLevel(int l) {
     saveProfPending = true;
     scheduleSave();
     hover = -1;
-    abandonIfPlaying();
     state = READY;
     applyLayout(NULL);
     newGame();

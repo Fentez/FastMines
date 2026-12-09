@@ -18,8 +18,9 @@ static HWND panelWnd;
 static int panelKind, shopTab, statsTab = 0, shopSel = -1, panelHover = -1;
 static wchar_t panelMsg[160];
 static COLORREF panelMsgCol;
-static int pw, ph;
+static int pw, ph, panelPct = 100, panelDpi = 96;
 static HFONT pfTitle, pfText, pfBold, pfBig;
+static int PS(int v) { return MulDiv(v, panelDpi * panelPct, 96 * 100); }
 struct Hit { RECT r; int id; };
 static Hit hits[64];
 static int nHits;
@@ -164,9 +165,9 @@ static COLORREF cardBg() { return darkTheme() ? blend(C_BG, C_BTN, 80) : C_PANEL
 static COLORREF wellBg() { return darkTheme() ? C_PANEL : C_BG; }
 
 static void miniBoard(HDC dc, const RECT& r, const Theme& t) {
-    rrect(r, (float)S(8), t.bg);
+    rrect(r, (float)PS(8), t.bg);
     const int n = 5;
-    const float gp = fmaxv(1.f, S(2) * 1.f), s = fminv((r.right - r.left - S(16)) / (float)n, (float)(r.bottom - r.top - S(14)));
+    const float gp = fmaxv(1.f, PS(2) * 1.f), s = fminv((r.right - r.left - PS(16)) / (float)n, (float)(r.bottom - r.top - PS(14)));
     const float x0 = (r.left + r.right - n * s) * 0.5f, y0 = (r.top + r.bottom - s) * 0.5f;
     for (int k = 0; k < n; ++k) {
         const RECT c = { (int)(x0 + k * s), (int)y0, (int)(x0 + (k + 1) * s - gp), (int)(y0 + s - gp) };
@@ -178,7 +179,7 @@ static void miniBoard(HDC dc, const RECT& r, const Theme& t) {
         SetTextAlign(dc, TA_CENTER | TA_BASELINE);
         SelectObject(dc, pfBold);
         SetTextColor(dc, t.num[k]);
-        ExtTextOutW(dc, (int)cx, (int)cy + S(5), 0, NULL, &d, 1, NULL);
+        ExtTextOutW(dc, (int)cx, (int)cy + PS(5), 0, NULL, &d, 1, NULL);
     }
 }
 
@@ -187,10 +188,10 @@ static int coinAmount(HDC dc, HFONT f, int x, int cy, const wchar_t* pre, int64_
     TEXTMETRICW tm;
     GetTextMetricsW(dc, &tm);
     const int base = cy + (tm.tmAscent - tm.tmInternalLeading) / 2;
-    if (pre && pre[0]) { textAt(dc, f, x, base, pre, c, TA_LEFT | TA_BASELINE); x += textW(dc, f, pre) + S(4); }
+    if (pre && pre[0]) { textAt(dc, f, x, base, pre, c, TA_LEFT | TA_BASELINE); x += textW(dc, f, pre) + PS(4); }
     const float r = (tm.tmAscent - tm.tmInternalLeading) * 0.62f;
     icCoin(x + r, (float)cy, r);
-    x += (int)(2 * r) + S(4);
+    x += (int)(2 * r) + PS(4);
     wchar_t b[32];
     wsprintfW(b, L"%I64d", amount);
     textAt(dc, f, x, base, b, c, TA_LEFT | TA_BASELINE);
@@ -198,7 +199,7 @@ static int coinAmount(HDC dc, HFONT f, int x, int cy, const wchar_t* pre, int64_
 }
 
 static void tabs(HDC dc, int x, int y, int w, int n, int active, const wchar_t* const* names) {
-    const int tabH = S(34), p = S(3);
+    const int tabH = PS(34), p = PS(3);
     const RECT box = { x, y, x + w, y + tabH };
     rrect(box, tabH * 0.5f, wellBg());
     const int tw = (w - 2 * p) / n;
@@ -212,10 +213,10 @@ static void tabs(HDC dc, int x, int y, int w, int n, int active, const wchar_t* 
 }
 
 static void drawShop(HDC dc) {
-    const int pad = S(16);
-    tabs(dc, pad, pad + S(48), pw - 2 * pad, NCATS, shopTab, CAT_NAMES);
-    const int cardsTop = pad + S(96);
-    const int cols = 4, gp = S(12), cwid = (pw - 2 * pad - (cols - 1) * gp) / cols, chgt = S(126);
+    const int pad = PS(16);
+    tabs(dc, pad, pad + PS(48), pw - 2 * pad, NCATS, shopTab, CAT_NAMES);
+    const int cardsTop = pad + PS(96);
+    const int cols = 4, gp = PS(12), cwid = (pw - 2 * pad - (cols - 1) * gp) / cols, chgt = PS(126);
     int k = 0;
     const int lvl = playerLevel();
     const int64_t money = coins();
@@ -229,67 +230,67 @@ static void drawShop(HDC dc) {
         const bool eq = own && (it.cat == CAT_EXTRA ? it.idx == X_ULTRA && mode == ULTRAKILL : equipped(it.cat) == it.idx);
         const bool custom = it.cat == CAT_THEME && it.idx == CUSTOM_THEME;
         const bool sel = shopSel == i, hv = panelHover == HT_CARD0 + i;
-        const float rad = (float)S(14);
-        if (hv) shadowF(r, rad, (float)S(10), 90);
+        const float rad = (float)PS(14);
+        if (hv) shadowF(r, rad, (float)PS(10), 90);
         rrect(r, rad, hv ? blend(cardBg(), C_HOVER, 70) : cardBg());
-        if (eq || sel) rrectLine(r, rad, (float)S(2), eq ? C_ACCENT : C_RECORD);
+        if (eq || sel) rrectLine(r, rad, (float)PS(2), eq ? C_ACCENT : C_RECORD);
         else rrectLine(r, rad, 1.f, blend(cardBg(), C_TEXT, 22));
-        const RECT pv = { r.left + S(10), r.top + S(10), r.right - S(10), r.top + S(62) };
+        const RECT pv = { r.left + PS(10), r.top + PS(10), r.right - PS(10), r.top + PS(62) };
         const float pcx = (pv.left + pv.right) * 0.5f, pcy = (pv.top + pv.bottom) * 0.5f;
         if (it.cat == CAT_THEME) miniBoard(dc, pv, THEMES[it.idx]);
         else {
-            rrect(pv, (float)S(10), wellBg());
+            rrect(pv, (float)PS(10), wellBg());
             static const COLORREF SKULL[8] = { RGB(255, 196, 64), RGB(255, 138, 92), RGB(120, 226, 140), RGB(140, 200, 255),
                                                RGB(255, 128, 200), RGB(230, 190, 110), RGB(255, 70, 90), RGB(150, 230, 255) };
-            if (it.cat == CAT_DEATH) icSkull(pcx, pcy, (float)S(40), SKULL[it.idx % 8], wellBg());
-            else if (it.cat == CAT_MUSIC) icNote(pcx, pcy, (float)S(36), C_ACCENT);
-            else if (it.cat == CAT_FX) icSwords(pcx, pcy, (float)S(40), FX_COLORS[it.idx % NFX]);
+            if (it.cat == CAT_DEATH) icSkull(pcx, pcy, (float)PS(40), SKULL[it.idx % 8], wellBg());
+            else if (it.cat == CAT_MUSIC) icNote(pcx, pcy, (float)PS(36), C_ACCENT);
+            else if (it.cat == CAT_FX) icSwords(pcx, pcy, (float)PS(40), FX_COLORS[it.idx % NFX]);
             else if (it.idx == X_ULTRA) {
-                rrect(pv, (float)S(10), blend(wellBg(), RGB(200, 20, 30), 90));
-                bigMine(pcx - S(24) * 1.f, pcy, (float)S(13), 0.5f, 0.8f, true);
-                icSwords(pcx + S(22) * 1.f, pcy, (float)S(38), RGB(255, 70, 70));
+                rrect(pv, (float)PS(10), blend(wellBg(), RGB(200, 20, 30), 90));
+                bigMine(pcx - PS(24) * 1.f, pcy, (float)PS(13), 0.5f, 0.8f, true);
+                icSwords(pcx + PS(22) * 1.f, pcy, (float)PS(38), RGB(255, 70, 70));
             } else if (it.idx == X_MUSIC) {
-                icNote(pcx - S(8) * 1.f, pcy, (float)S(34), C_ACCENT);
-                lineF(pcx + S(16) * 1.f, pcy - S(9) * 1.f, pcx + S(16) * 1.f, pcy + S(9) * 1.f, (float)S(3), C_TEXT);
-                lineF(pcx + S(7) * 1.f, pcy, pcx + S(25) * 1.f, pcy, (float)S(3), C_TEXT);
+                icNote(pcx - PS(8) * 1.f, pcy, (float)PS(34), C_ACCENT);
+                lineF(pcx + PS(16) * 1.f, pcy - PS(9) * 1.f, pcx + PS(16) * 1.f, pcy + PS(9) * 1.f, (float)PS(3), C_TEXT);
+                lineF(pcx + PS(7) * 1.f, pcy, pcx + PS(25) * 1.f, pcy, (float)PS(3), C_TEXT);
             } else if (it.idx == X_SOUNDS) {
-                icNote(pcx - S(12) * 1.f, pcy, (float)S(32), C_ACCENT);
-                arcF(pcx + S(4) * 1.f, pcy, (float)S(9), (float)S(2), -0.8f, 1.6f, C_TEXT);
-                arcF(pcx + S(4) * 1.f, pcy, (float)S(16), (float)S(2), -0.8f, 1.6f, C_TEXT);
+                icNote(pcx - PS(12) * 1.f, pcy, (float)PS(32), C_ACCENT);
+                arcF(pcx + PS(4) * 1.f, pcy, (float)PS(9), (float)PS(2), -0.8f, 1.6f, C_TEXT);
+                arcF(pcx + PS(4) * 1.f, pcy, (float)PS(16), (float)PS(2), -0.8f, 1.6f, C_TEXT);
             } else if (it.idx == X_GIFS) {
-                const RECT fr = { (int)pcx - S(30), (int)pcy - S(19), (int)pcx + S(30), (int)pcy + S(19) };
-                rrect(fr, (float)S(7), blend(wellBg(), C_ACCENT, 50));
-                rrectLine(fr, (float)S(7), (float)S(2), C_ACCENT);
+                const RECT fr = { (int)pcx - PS(30), (int)pcy - PS(19), (int)pcx + PS(30), (int)pcy + PS(19) };
+                rrect(fr, (float)PS(7), blend(wellBg(), C_ACCENT, 50));
+                rrectLine(fr, (float)PS(7), (float)PS(2), C_ACCENT);
                 textBox(dc, pfBold, fr, L"GIF", C_ACCENT, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-            } else icPalette(pcx, pcy, (float)S(44), wellBg());
+            } else icPalette(pcx, pcy, (float)PS(44), wellBg());
         }
         if (eq) {
-            circleF(pv.right - S(4) * 1.f, pv.top + S(4) * 1.f, (float)S(10), C_ACCENT);
-            icCheck(pv.right - S(4) * 1.f, pv.top + S(4) * 1.f, (float)S(14), C_BG);
+            circleF(pv.right - PS(4) * 1.f, pv.top + PS(4) * 1.f, (float)PS(10), C_ACCENT);
+            icCheck(pv.right - PS(4) * 1.f, pv.top + PS(4) * 1.f, (float)PS(14), C_BG);
         }
-        RECT nr = { r.left + S(12), pv.bottom + S(7), r.right - S(12), pv.bottom + S(27) };
+        RECT nr = { r.left + PS(12), pv.bottom + PS(7), r.right - PS(12), pv.bottom + PS(27) };
         textBox(dc, pfBold, nr, iname(it), C_TEXT, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
-        const int sy = (nr.bottom + r.bottom - S(4)) / 2;
-        RECT sr = { nr.left, nr.bottom, nr.right, r.bottom - S(4) };
+        const int sy = (nr.bottom + r.bottom - PS(4)) / 2;
+        RECT sr = { nr.left, nr.bottom, nr.right, r.bottom - PS(4) };
         const wchar_t* EXTRA_OWN[NEXTRA] = { T(L"Твоє · клік — грати (F8)", L"Yours · click — play (F8)"), T(L"Твоє · клік — плеєр", L"Yours · click — player"), T(L"Твоє · клік — відкрити", L"Yours · click — open"),
                                                      T(L"Твоє · клік — налаштувати", L"Yours · click — set up"), T(L"Твоє · клік — налаштувати", L"Yours · click — set up") };
         if (eq) textBox(dc, pfText, sr, it.cat == CAT_MUSIC ? T(L"Твоє · клік — грати", L"Yours · click — play") : it.cat == CAT_EXTRA ? T(L"Увімкнено · F8", L"On · F8") : custom ? T(L"Вдягнено · клік — редагувати", L"Equipped · click — edit") : T(L"Вдягнено", L"Equipped"), C_ACCENT, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
         else if (own) textBox(dc, pfText, sr, it.cat == CAT_MUSIC ? T(L"Твоє · клік — грати", L"Yours · click — play") : it.cat == CAT_EXTRA ? EXTRA_OWN[it.idx] : T(L"Твоє · клік — вдягнути", L"Yours · click — equip"), C_TEXT, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
         else if (custom) {
-            icLock(nr.left + S(7) * 1.f, (float)sy, (float)S(14), C_SUB);
-            RECT tr = { nr.left + S(18), sr.top, sr.right, sr.bottom };
+            icLock(nr.left + PS(7) * 1.f, (float)sy, (float)PS(14), C_SUB);
+            RECT tr = { nr.left + PS(18), sr.top, sr.right, sr.bottom };
             textBox(dc, pfText, tr, T(L"Потрібен «Редактор тем»", L"Needs “Theme editor”"), C_SUB, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
         } else if (it.grant) {
-            icLock(nr.left + S(7) * 1.f, (float)sy, (float)S(14), C_SUB);
+            icLock(nr.left + PS(7) * 1.f, (float)sy, (float)PS(14), C_SUB);
             wchar_t st[64];
             wsprintfW(st, T(L"Подарунок на рівні %d", L"Gift at level %d"), it.lvl);
-            RECT tr = { nr.left + S(18), sr.top, sr.right, sr.bottom };
+            RECT tr = { nr.left + PS(18), sr.top, sr.right, sr.bottom };
             textBox(dc, pfText, tr, st, C_SUB, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
         } else if (lvl < it.lvl) {
-            icLock(nr.left + S(7) * 1.f, (float)sy, (float)S(14), C_SUB);
+            icLock(nr.left + PS(7) * 1.f, (float)sy, (float)PS(14), C_SUB);
             wchar_t st[32];
             wsprintfW(st, T(L"Рівень %d  ·", L"Level %d  ·"), it.lvl);
-            coinAmount(dc, pfText, nr.left + S(18), sy, st, it.price, C_SUB);
+            coinAmount(dc, pfText, nr.left + PS(18), sy, st, it.price, C_SUB);
         } else if (sel) coinAmount(dc, pfBold, nr.left, sy, T(L"Ще клік — купити:", L"Click again — buy:"), it.price, C_RECORD);
         else coinAmount(dc, pfBold, nr.left, sy, NULL, it.price, money >= it.price ? C_ACCENT : C_BOOM);
         addHit(r, HT_CARD0 + i);
@@ -298,50 +299,50 @@ static void drawShop(HDC dc) {
 
 static void statRow(HDC dc, int y, int rowH, const int* colX, int ncol, const wchar_t* const* vals, COLORREF c, HFONT f) {
     for (int k = 0; k < ncol; ++k) {
-        RECT r = { colX[k], y, colX[k + 1] - S(6), y + rowH };
+        RECT r = { colX[k], y, colX[k + 1] - PS(6), y + rowH };
         textBox(dc, f, r, vals[k], k == 0 ? C_TEXT : c, (k == 0 ? DT_LEFT : DT_RIGHT) | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
 }
 
 static void drawStats(HDC dc) {
-    const int pad = S(16);
-    tabs(dc, pad, pad + S(48), pw - 2 * pad, NMODES, statsTab, MODE_NAMES);
+    const int pad = PS(16);
+    tabs(dc, pad, pad + PS(48), pw - 2 * pad, NMODES, statsTab, MODE_NAMES);
     if (statsTab == ENDLESS) {
         const wchar_t* LBL[5] = { T(L"Розв'язано секторів", L"Sectors solved"), T(L"Заблоковано (міна)", L"Locked (mine)"), T(L"Розблоковано", L"Unlocked"), T(L"Вдалих парирувань", L"Successful parries"), T(L"Парирувань у запасі", L"Parries in stock") };
         static const wchar_t* KEY[5] = { L"inf.s", L"inf.l", L"inf.u", L"inf.p", L"inf.par" };
-        const int rowH = S(32);
-        int y = pad + S(100);
+        const int rowH = PS(32);
+        int y = pad + PS(100);
         const RECT tbl = { pad, y, pw - pad, y + 5 * rowH };
-        rrect(tbl, (float)S(12), cardBg());
+        rrect(tbl, (float)PS(12), cardBg());
         for (int k = 0; k < 5; ++k) {
-            if (k) { const RECT ln = { pad + S(12), y, pw - pad - S(12), y + imax(1, S(1)) }; fill(dc, ln, blend(cardBg(), C_TEXT, 18)); }
-            RECT l = { pad + S(14), y, pw / 2, y + rowH }, r = { pw / 2, y, pw - pad - S(14), y + rowH };
+            if (k) { const RECT ln = { pad + PS(12), y, pw - pad - PS(12), y + imax(1, PS(1)) }; fill(dc, ln, blend(cardBg(), C_TEXT, 18)); }
+            RECT l = { pad + PS(14), y, pw / 2, y + rowH }, r = { pw / 2, y, pw - pad - PS(14), y + rowH };
             wchar_t v[32];
             wsprintfW(v, L"%I64d", kvInt(profKv, KEY[k], k == 4 ? 1 : 0));
             textBox(dc, pfText, l, LBL[k], C_TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
             textBox(dc, pfBold, r, v, C_ACCENT, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
             y += rowH;
         }
-        RECT nr = { pad, y + S(12), pw - pad, ph - pad };
+        RECT nr = { pad, y + PS(12), pw - pad, ph - pad };
         textBox(dc, pfText, nr, T(L"Кожен розв'язаний сектор 8×8 одразу дає 6 монет і 14 XP, парирування — ще 6 XP. Світ зберігається у save\\<профіль>.world; почати новий — «Новий світ…» у меню гри.", L"Each solved 8×8 sector gives 6 coins and 14 XP right away, a parry gives 6 XP more. The world is saved to save\\<profile>.world; to start over use “New world…” in the game menu."), C_SUB, DT_LEFT | DT_WORDBREAK);
         return;
     }
     const wchar_t* HEAD[10] = { L"", T(L"Ігор", L"Games"), T(L"Перемог", L"Wins"), L"%", T(L"Серія", L"Streak"), T(L"Макс.", L"Best"), T(L"Рекорд", L"Record"), T(L"Сер. час", L"Avg time"), T(L"3BV/с", L"3BV/s"), T(L"Кліків", L"Clicks") };
     int colX[11];
-    colX[0] = pad + S(12);
-    colX[1] = pad + S(150);
-    const int rest = (pw - pad - S(6) - colX[1]) / 9;
+    colX[0] = pad + PS(12);
+    colX[1] = pad + PS(150);
+    const int rest = (pw - pad - PS(6) - colX[1]) / 9;
     for (int k = 2; k <= 10; ++k) colX[k] = colX[1] + (k - 1) * rest;
-    const int rowH = S(32);
-    int y = pad + S(96);
+    const int rowH = PS(32);
+    int y = pad + PS(96);
     const RECT tbl = { pad, y + rowH, pw - pad, y + 5 * rowH };
-    rrect(tbl, (float)S(12), cardBg());
+    rrect(tbl, (float)PS(12), cardBg());
     statRow(dc, y, rowH, colX, 10, HEAD, C_SUB, pfText);
     y += rowH;
     for (int c = 0; c < 4; ++c) {
         const bool cur = c == levelCategory(diff) && statsTab == mode;
-        if (c) { const RECT ln = { pad + S(12), y, pw - pad - S(12), y + imax(1, S(1)) }; fill(dc, ln, blend(cardBg(), C_TEXT, 18)); }
-        if (cur) rrectF((float)pad + S(4), (float)y + S(8), (float)S(3), (float)(rowH - S(16)), S(3) * 0.5f, C_ACCENT);
+        if (c) { const RECT ln = { pad + PS(12), y, pw - pad - PS(12), y + imax(1, PS(1)) }; fill(dc, ln, blend(cardBg(), C_TEXT, 18)); }
+        if (cur) rrectF((float)pad + PS(4), (float)y + PS(8), (float)PS(3), (float)(rowH - PS(16)), PS(3) * 0.5f, C_ACCENT);
         wchar_t v[10][40];
         const wchar_t* pv[10];
         for (int k = 0; k < 10; ++k) pv[k] = v[k];
@@ -364,7 +365,7 @@ static void drawStats(HDC dc) {
         statRow(dc, y, rowH, colX, 10, pv, C_TEXT, cur ? pfBold : pfText);
         y += rowH;
     }
-    y += S(12);
+    y += PS(12);
     wchar_t note[400];
     wsprintfW(note, T(L"Зароблено за весь час: %I64d монет. Рекорд «Свій» — для поточного розміру поля. Ігри з підказками не дають рекордів. "
                     L"Усе зберігається у папці save поруч із грою — щоб скинути прогрес, просто видали її.",
@@ -445,28 +446,28 @@ static int keycap(HDC dc, int x, int y, const wchar_t* t, int n, bool draw) {
     SelectObject(dc, pfBold);
     SIZE z = {};
     GetTextExtentPoint32W(dc, t, n, &z);
-    const int w = z.cx + S(16), h = S(26);
+    const int w = z.cx + PS(16), h = PS(26);
     if (draw) {
-        const RECT r = { x, y, x + w, y + h }, f = { x, y, x + w, y + h - S(3) };
-        rrect(r, (float)S(7), blend(C_BTN, RGB(0, 0, 0), 90));
-        rrectV(f, (float)S(7), blend(C_BTN, RGB(255, 255, 255), 24), C_BTN);
+        const RECT r = { x, y, x + w, y + h }, f = { x, y, x + w, y + h - PS(3) };
+        rrect(r, (float)PS(7), blend(C_BTN, RGB(0, 0, 0), 90));
+        rrectV(f, (float)PS(7), blend(C_BTN, RGB(255, 255, 255), 24), C_BTN);
         SetTextAlign(dc, TA_CENTER | TA_BASELINE);
         SetTextColor(dc, C_TEXT);
-        ExtTextOutW(dc, x + w / 2, y + (h - S(3)) / 2 + S(13) * 36 / 100, 0, NULL, t, (UINT)n, NULL);
+        ExtTextOutW(dc, x + w / 2, y + (h - PS(3)) / 2 + PS(13) * 36 / 100, 0, NULL, t, (UINT)n, NULL);
     }
     return w;
 }
 
 static int drawHelp(HDC dc, bool draw) {
-    const int pad = S(20), gapC = S(32), colW = (pw - 2 * pad - gapC) / 2, kw = S(176), top = pad + S(46);
+    const int pad = PS(20), gapC = PS(32), colW = (pw - 2 * pad - gapC) / 2, kw = PS(176), top = pad + PS(46);
     int col = 0, y = top, maxY = top;
     for (const HelpRow& r : langEn ? HELP_EN : HELP) {
         if (r.keys[0] == L'@') { maxY = imax(maxY, y); col = 1; y = top; continue; }
         const int x0 = pad + col * (colW + gapC), tx = x0 + kw, right = x0 + colW;
         if (r.keys[0] == L'#') {
-            if (y > top) y += S(10);
+            if (y > top) y += PS(10);
             if (draw) textAt(dc, pfBold, x0, y, r.keys + 1, C_ACCENT);
-            y += S(26);
+            y += PS(26);
             continue;
         }
         int x = x0;
@@ -474,30 +475,30 @@ static int drawHelp(HDC dc, bool draw) {
         while (*k) {
             int n = 0;
             while (k[n] && k[n] != L'|') ++n;
-            x += keycap(dc, x, y, k, n, draw) + S(5);
+            x += keycap(dc, x, y, k, n, draw) + PS(5);
             k += n;
             if (*k) ++k;
         }
-        RECT tr = { tx, y + S(3), right, y + S(400) };
+        RECT tr = { tx, y + PS(3), right, y + PS(400) };
         SelectObject(dc, pfText);
         DrawTextW(dc, r.text, -1, &tr, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
         if (draw) {
-            RECT dr = { tx, y + S(3), right, tr.bottom };
+            RECT dr = { tx, y + PS(3), right, tr.bottom };
             textBox(dc, pfText, dr, r.text, C_TEXT, DT_LEFT | DT_WORDBREAK);
         }
-        y = imax(y + S(26), (int)tr.bottom) + S(8);
+        y = imax(y + PS(26), (int)tr.bottom) + PS(8);
     }
-    y = imax(maxY, y) + S(14);
-    RECT fr = { pad, y, pw - pad, y + S(400) };
+    y = imax(maxY, y) + PS(14);
+    RECT fr = { pad, y, pw - pad, y + PS(400) };
     SelectObject(dc, pfText);
     DrawTextW(dc, T(HELP_FOOT, HELP_FOOT_EN), -1, &fr, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
     if (draw) {
-        const RECT box = { pad - S(10), y - S(10), pw - pad + S(10), fr.bottom + S(10) };
-        rrect(box, (float)S(10), cardBg());
+        const RECT box = { pad - PS(10), y - PS(10), pw - pad + PS(10), fr.bottom + PS(10) };
+        rrect(box, (float)PS(10), cardBg());
         RECT dr = { pad, y, pw - pad, fr.bottom };
         textBox(dc, pfText, dr, T(HELP_FOOT, HELP_FOOT_EN), C_SUB, DT_LEFT | DT_WORDBREAK);
     }
-    return fr.bottom + S(10) + pad;
+    return fr.bottom + PS(10) + pad;
 }
 
 static void edButton(HDC dc, const RECT& r, const wchar_t* t, bool primary, int id) {
@@ -530,27 +531,27 @@ static void miniGrid(HDC dc, const RECT& r, const Theme& t) {
             if (k == '.') continue;
             const wchar_t d = (wchar_t)k;
             SetTextColor(dc, t.num[k - '0']);
-            ExtTextOutW(dc, (int)cx, (int)cy + S(5), 0, NULL, &d, 1, NULL);
+            ExtTextOutW(dc, (int)cx, (int)cy + PS(5), 0, NULL, &d, 1, NULL);
         }
 }
 
 static void drawEditor(HDC dc) {
-    const int pad = S(16), top = pad + S(52), rowH = S(36), lx = pad, lw = S(214);
+    const int pad = PS(16), top = pad + PS(52), rowH = PS(36), lx = pad, lw = PS(214);
     for (int k = 0; k < NROLES; ++k) {
-        const RECT r = { lx, top + k * rowH, lx + lw, top + (k + 1) * rowH - S(4) };
+        const RECT r = { lx, top + k * rowH, lx + lw, top + (k + 1) * rowH - PS(4) };
         const bool sel = k == edSel, hv = panelHover == HT_ROLE0 + k;
-        if (sel || hv) rrect(r, (float)S(9), sel ? cardBg() : blend(C_BG, C_HOVER, 120));
-        if (sel) rrectLine(r, (float)S(9), (float)S(2), C_ACCENT);
-        const float cy = (r.top + r.bottom) * 0.5f, cx = r.left + S(18) * 1.f;
-        circleF(cx, cy, (float)S(10), blend(C_BG, C_TEXT, 70));
-        circleF(cx, cy, (float)S(9), *roleRef(edT, k));
-        RECT tr = { r.left + S(36), r.top, r.right - S(8), r.bottom };
+        if (sel || hv) rrect(r, (float)PS(9), sel ? cardBg() : blend(C_BG, C_HOVER, 120));
+        if (sel) rrectLine(r, (float)PS(9), (float)PS(2), C_ACCENT);
+        const float cy = (r.top + r.bottom) * 0.5f, cx = r.left + PS(18) * 1.f;
+        circleF(cx, cy, (float)PS(10), blend(C_BG, C_TEXT, 70));
+        circleF(cx, cy, (float)PS(9), *roleRef(edT, k));
+        RECT tr = { r.left + PS(36), r.top, r.right - PS(8), r.bottom };
         textBox(dc, sel ? pfBold : pfText, tr, ROLE_NAMES[k], C_TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
         addHit(r, HT_ROLE0 + k);
     }
-    const int px0 = lx + lw + S(18), sv = S(214);
+    const int px0 = lx + lw + PS(18), sv = PS(214);
     edSv = { px0, top, px0 + sv, top + sv };
-    edHue = { edSv.right + S(12), top, edSv.right + S(36), top + sv };
+    edHue = { edSv.right + PS(12), top, edSv.right + PS(36), top + sv };
     GdiFlush();
     for (int y = imax(0, (int)edSv.top); y < imin(cv.h, (int)edSv.bottom); ++y) {
         const float v = 1 - (y - edSv.top) / (float)(sv - 1);
@@ -562,66 +563,66 @@ static void drawEditor(HDC dc) {
     rrectLine(edSv, 2.f, 1.f, blend(C_BG, C_TEXT, 60));
     rrectLine(edHue, 2.f, 1.f, blend(C_BG, C_TEXT, 60));
     const float mx = edSv.left + edS * (sv - 1), my = edSv.top + (1 - edV) * (sv - 1);
-    ringF(mx, my, (float)S(7), (float)S(4), RGB(0, 0, 0), 120);
-    ringF(mx, my, (float)S(7), (float)S(2), RGB(255, 255, 255));
+    ringF(mx, my, (float)PS(7), (float)PS(4), RGB(0, 0, 0), 120);
+    ringF(mx, my, (float)PS(7), (float)PS(2), RGB(255, 255, 255));
     const int hy = edHue.top + (int)(edH * (sv - 1));
-    const RECT hm = { edHue.left - S(3), hy - S(4), edHue.right + S(3), hy + S(4) };
-    rrectLine(hm, (float)S(4), (float)S(3), RGB(0, 0, 0), 120);
-    rrectLine(hm, (float)S(4), (float)S(2), RGB(255, 255, 255));
+    const RECT hm = { edHue.left - PS(3), hy - PS(4), edHue.right + PS(3), hy + PS(4) };
+    rrectLine(hm, (float)PS(4), (float)PS(3), RGB(0, 0, 0), 120);
+    rrectLine(hm, (float)PS(4), (float)PS(2), RGB(255, 255, 255));
     addHit(edSv, HT_SV);
     addHit(edHue, HT_HUE);
 
     wchar_t hx[16] = L"#";
     hexOf(*roleRef(edT, edSel), hx + 1);
-    const RECT hr = { edSv.left, edSv.bottom + S(12), edHue.right, edSv.bottom + S(44) };
-    rrect(hr, (float)S(9), panelHover == HT_HEX ? C_HOVER : cardBg());
-    circleF(hr.left + S(16) * 1.f, (hr.top + hr.bottom) * 0.5f, (float)S(8), *roleRef(edT, edSel));
-    RECT ht = { hr.left + S(32), hr.top, hr.right - S(10), hr.bottom };
+    const RECT hr = { edSv.left, edSv.bottom + PS(12), edHue.right, edSv.bottom + PS(44) };
+    rrect(hr, (float)PS(9), panelHover == HT_HEX ? C_HOVER : cardBg());
+    circleF(hr.left + PS(16) * 1.f, (hr.top + hr.bottom) * 0.5f, (float)PS(8), *roleRef(edT, edSel));
+    RECT ht = { hr.left + PS(32), hr.top, hr.right - PS(10), hr.bottom };
     textBox(dc, pfBold, ht, hx, C_TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     textBox(dc, pfText, ht, T(L"ввести код", L"enter code"), C_SUB, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
     addHit(hr, HT_HEX);
 
     Theme t = edT;
     deriveTheme(t, THEMES[edBase]);
-    const int vx = edHue.right + S(20);
+    const int vx = edHue.right + PS(20);
     const RECT pvw = { vx, top, pw - pad, hr.bottom };
-    rrect(pvw, (float)S(12), t.bg);
-    rrectLine(pvw, (float)S(12), 1.f, blend(C_BG, C_TEXT, 40));
-    const int m = S(12), hb = S(30);
-    const RECT c1 = { pvw.left + m, pvw.top + m, pvw.left + m + S(62), pvw.top + m + hb };
-    const RECT c2 = { pvw.right - m - S(62), c1.top, pvw.right - m, c1.bottom };
-    rrect(c1, (float)S(7), t.panel);
-    rrect(c2, (float)S(7), t.panel);
+    rrect(pvw, (float)PS(12), t.bg);
+    rrectLine(pvw, (float)PS(12), 1.f, blend(C_BG, C_TEXT, 40));
+    const int m = PS(12), hb = PS(30);
+    const RECT c1 = { pvw.left + m, pvw.top + m, pvw.left + m + PS(62), pvw.top + m + hb };
+    const RECT c2 = { pvw.right - m - PS(62), c1.top, pvw.right - m, c1.bottom };
+    rrect(c1, (float)PS(7), t.panel);
+    rrect(c2, (float)PS(7), t.panel);
     textBox(dc, pfBold, c1, L"010", t.counter, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     textBox(dc, pfBold, c2, L"042", t.timer, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     const RECT bt = { (pvw.left + pvw.right) / 2 - hb / 2, c1.top, (pvw.left + pvw.right) / 2 + hb / 2, c1.bottom };
     keyTile(bt, t.btn);
-    icMine((bt.left + bt.right) * 0.5f, (bt.top + bt.bottom) * 0.5f - S(1), (float)(hb - S(4)), t.mine, false);
-    const RECT bd = { pvw.left + m, c1.bottom + S(10), pvw.right - m, c1.bottom + S(10) + S(124) };
+    icMine((bt.left + bt.right) * 0.5f, (bt.top + bt.bottom) * 0.5f - PS(1), (float)(hb - PS(4)), t.mine, false);
+    const RECT bd = { pvw.left + m, c1.bottom + PS(10), pvw.right - m, c1.bottom + PS(10) + PS(124) };
     miniGrid(dc, bd, t);
-    const RECT ab = { pvw.left + m, bd.bottom + S(12), pvw.left + m + S(92), bd.bottom + S(12) + S(28) };
-    rrect(ab, (float)S(14), t.accent);
+    const RECT ab = { pvw.left + m, bd.bottom + PS(12), pvw.left + m + PS(92), bd.bottom + PS(12) + PS(28) };
+    rrect(ab, (float)PS(14), t.accent);
     textBox(dc, pfBold, ab, T(L"Кнопка", L"Button"), t.bg, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-    RECT tt = { ab.right + S(12), ab.top - S(3), pvw.right - m, ab.top + S(15) };
+    RECT tt = { ab.right + PS(12), ab.top - PS(3), pvw.right - m, ab.top + PS(15) };
     textBox(dc, pfBold, tt, T(L"Текст", L"Text"), t.text, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
-    RECT st = { ab.right + S(12), ab.top + S(14), pvw.right - m, ab.bottom + S(3) };
+    RECT st = { ab.right + PS(12), ab.top + PS(14), pvw.right - m, ab.bottom + PS(3) };
     textBox(dc, pfText, st, T(L"підпис", L"caption"), t.sub, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     if (panelMsg[0]) {
-        RECT mr = { vx, pvw.bottom + S(10), pw - pad, top + NROLES * rowH };
+        RECT mr = { vx, pvw.bottom + PS(10), pw - pad, top + NROLES * rowH };
         textBox(dc, pfBold, mr, panelMsg, panelMsgCol, DT_LEFT | DT_WORDBREAK);
     }
 
-    const int by = top + NROLES * rowH + S(12), bh = S(34);
+    const int by = top + NROLES * rowH + PS(12), bh = PS(34);
     const float bcy = by + bh * 0.5f;
-    textAt(dc, pfText, lx, (int)bcy + S(5), T(L"Основа:", L"Base:"), C_SUB, TA_LEFT | TA_BASELINE);
-    const int ox = lx + textW(dc, pfText, T(L"Основа:", L"Base:")) + S(10);
-    const RECT bp = { ox, by, ox + bh, by + bh }, bn = { ox + bh + S(150), by, ox + 2 * bh + S(150), by + bh };
+    textAt(dc, pfText, lx, (int)bcy + PS(5), T(L"Основа:", L"Base:"), C_SUB, TA_LEFT | TA_BASELINE);
+    const int ox = lx + textW(dc, pfText, T(L"Основа:", L"Base:")) + PS(10);
+    const RECT bp = { ox, by, ox + bh, by + bh }, bn = { ox + bh + PS(150), by, ox + 2 * bh + PS(150), by + bh };
     edButton(dc, bp, L"‹", false, HT_BPREV);
     edButton(dc, bn, L"›", false, HT_BNEXT);
     const RECT bnm = { bp.right, by, bn.left, by + bh };
     const Item* bi = findItem(CAT_THEME, edBase);
     textBox(dc, pfBold, bnm, bi ? iname(*bi) : L"?", C_TEXT, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
-    const RECT sb = { pw - pad - S(200), by, pw - pad, by + bh }, rb = { sb.left - S(12) - S(112), by, sb.left - S(12), by + bh };
+    const RECT sb = { pw - pad - PS(200), by, pw - pad, by + bh }, rb = { sb.left - PS(12) - PS(112), by, sb.left - PS(12), by + bh };
     edButton(dc, rb, T(L"Скинути", L"Reset"), false, HT_RESET);
     edButton(dc, sb, T(L"Зберегти й вдягнути", L"Save and equip"), true, HT_SAVE);
 }
@@ -695,109 +696,109 @@ static void stSwitch(const RECT& r, bool on, bool hv) {
 }
 
 static int mediaSection(HDC dc, int y, int extra, int k0, const wchar_t* title) {
-    const int pad = S(20), rh = S(42);
+    const int pad = PS(20), rh = PS(42);
     textAt(dc, pfBold, pad, y, title, C_ACCENT);
-    y += S(26);
+    y += PS(26);
     if (!owns(CAT_EXTRA, extra)) {
         const Item* it = findItem(CAT_EXTRA, extra);
         const RECT r = { pad, y, pw - pad, y + rh };
-        rrect(r, (float)S(10), cardBg());
-        icLock(r.left + S(18) * 1.f, (r.top + r.bottom) * 0.5f, (float)S(16), C_SUB);
+        rrect(r, (float)PS(10), cardBg());
+        icLock(r.left + PS(18) * 1.f, (r.top + r.bottom) * 0.5f, (float)PS(16), C_SUB);
         wchar_t t[128];
         wsprintfW(t, T(L"«%s» — у магазині, вкладка «Особливе» (з рівня %d)", L"“%s” is in the shop, “Special” tab (from level %d)"), it ? iname(*it) : L"?", it ? it->lvl : 1);
-        RECT tr = { r.left + S(36), r.top, r.right - S(150), r.bottom };
+        RECT tr = { r.left + PS(36), r.top, r.right - PS(150), r.bottom };
         textBox(dc, pfText, tr, t, C_SUB, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
-        const RECT b = { r.right - S(140), r.top + S(6), r.right - S(8), r.bottom - S(6) };
+        const RECT b = { r.right - PS(140), r.top + PS(6), r.right - PS(8), r.bottom - PS(6) };
         wchar_t bt[32];
         wsprintfW(bt, T(L"До магазину · %d", L"To shop · %d"), it ? it->price : 0);
         edButton(dc, b, bt, true, HT_GOSHOP0 + (extra == X_GIFS));
-        return y + rh + S(14);
+        return y + rh + PS(14);
     }
     for (int j = 0; j < 2; ++j) {
         const int k = k0 + j;
         const RECT r = { pad, y, pw - pad, y + rh };
-        rrect(r, (float)S(10), cardBg());
-        RECT lr = { r.left + S(14), r.top, r.left + S(180), r.bottom };
+        rrect(r, (float)PS(10), cardBg());
+        RECT lr = { r.left + PS(14), r.top, r.left + PS(180), r.bottom };
         textBox(dc, pfBold, lr, MEDIA_LABEL[k], C_TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
         wchar_t p[MAX_PATH + 80];
         const bool have = mediaPath(k, p);
-        const int bh = rh - S(12), by = r.top + S(6);
-        int bx = r.right - S(8);
+        const int bh = rh - PS(12), by = r.top + PS(6);
+        int bx = r.right - PS(8);
         if (have) {
             const RECT cb = { bx - bh, by, bx, by + bh };
             edButton(dc, cb, L"✕", false, HT_CLR0 + k);
-            bx = cb.left - S(6);
+            bx = cb.left - PS(6);
             const RECT pb = { bx - bh, by, bx, by + bh };
             edButton(dc, pb, L"▶", false, HT_PLAY0 + k);
-            bx = pb.left - S(6);
+            bx = pb.left - PS(6);
         }
-        const RECT sb = { bx - S(100), by, bx, by + bh };
+        const RECT sb = { bx - PS(100), by, bx, by + bh };
         edButton(dc, sb, have ? T(L"Замінити…", L"Replace…") : T(L"Вибрати…", L"Choose…"), !have, HT_PICK0 + k);
-        RECT nr = { lr.right + S(6), r.top, sb.left - S(10), r.bottom };
+        RECT nr = { lr.right + PS(6), r.top, sb.left - PS(10), r.bottom };
         const wchar_t* nm = kvStr(profKv, MEDIA_NAMES[k], L"");
         textBox(dc, pfText, nr, have ? (nm[0] ? nm : T(L"свій файл", L"your file")) : k < 2 ? T(L"вбудований звук", L"built-in sound") : T(L"немає", L"none"), have ? C_TEXT : C_SUB,
                 DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
-        y += rh + S(6);
+        y += rh + PS(6);
     }
-    return y + S(10);
+    return y + PS(10);
 }
 
 static void drawSettings(HDC dc) {
-    const int pad = S(20);
-    int y = pad + S(52);
-    const RECT lr = { pad, y, pw - pad, y + S(42) };
-    rrect(lr, (float)S(10), cardBg());
-    const int bw = S(112), R = lr.right - S(14);
-    RECT lt = { lr.left + S(14), lr.top, R - 2 * bw - S(16), lr.bottom };
+    const int pad = PS(20);
+    int y = pad + PS(52);
+    const RECT lr = { pad, y, pw - pad, y + PS(42) };
+    rrect(lr, (float)PS(10), cardBg());
+    const int bw = PS(112), R = lr.right - PS(14);
+    RECT lt = { lr.left + PS(14), lr.top, R - 2 * bw - PS(16), lr.bottom };
     textBox(dc, pfBold, lt, L"Мова · Language", C_TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     for (int k = 0; k < 2; ++k) {
-        const int right = k ? R : R - bw - S(6);
-        const RECT b = { right - bw, lr.top + S(7), right, lr.bottom - S(7) };
+        const int right = k ? R : R - bw - PS(6);
+        const RECT b = { right - bw, lr.top + PS(7), right, lr.bottom - PS(7) };
         edButton(dc, b, k ? L"English" : L"Українська", langEn == (k == 1), HT_LANG0 + k);
     }
-    y += S(62);
+    y += PS(62);
     textAt(dc, pfBold, pad, y, T(L"Плавність", L"Smoothness"), C_ACCENT);
     wchar_t v[32];
     if (smoothPct) wsprintfW(v, L"%d%%", smoothPct); else wcpy(v, T(L"вимкнено", L"off"));
-    RECT vr = { pw - pad - S(120), y - S(2), pw - pad, y + S(20) };
+    RECT vr = { pw - pad - PS(120), y - PS(2), pw - pad, y + PS(20) };
     textBox(dc, pfBold, vr, v, C_TEXT, DT_RIGHT | DT_SINGLELINE);
-    y += S(30);
-    stSlider = { pad + S(10), y, pw - pad - S(10), y + S(22) };
-    const float ty = (stSlider.top + stSlider.bottom) * 0.5f, tw = (float)(stSlider.right - stSlider.left), th2 = (float)S(6);
+    y += PS(30);
+    stSlider = { pad + PS(10), y, pw - pad - PS(10), y + PS(22) };
+    const float ty = (stSlider.top + stSlider.bottom) * 0.5f, tw = (float)(stSlider.right - stSlider.left), th2 = (float)PS(6);
     rrectF((float)stSlider.left, ty - th2 * 0.5f, tw, th2, th2 * 0.5f, C_BTN);
     const float kx = stSlider.left + tw * smoothPct / 100.f;
     rrectF((float)stSlider.left, ty - th2 * 0.5f, fmaxv(th2, kx - stSlider.left), th2, th2 * 0.5f, C_ACCENT);
-    for (int k = 0; k <= 4; ++k) circleF(stSlider.left + tw * k / 4.f, ty, (float)S(2), k * 25 <= smoothPct ? C_BG : C_SUB);
+    for (int k = 0; k <= 4; ++k) circleF(stSlider.left + tw * k / 4.f, ty, (float)PS(2), k * 25 <= smoothPct ? C_BG : C_SUB);
     const bool hv = panelHover == HT_SLIDER || stDrag;
-    circleF(kx, ty, (float)S(hv ? 11 : 10), C_ACCENT);
-    circleF(kx, ty, (float)S(5), C_BG);
+    circleF(kx, ty, (float)PS(hv ? 11 : 10), C_ACCENT);
+    circleF(kx, ty, (float)PS(5), C_BG);
     RECT hr = stSlider;
-    InflateRect(&hr, S(10), S(6));
+    InflateRect(&hr, PS(10), PS(6));
     addHit(hr, HT_SLIDER);
-    y += S(30);
-    RECT dr = { pad, y, pw - pad, y + S(40) };
+    y += PS(30);
+    RECT dr = { pad, y, pw - pad, y + PS(40) };
     textBox(dc, pfText, dr, T(L"Клітинки відкриваються хвилею від кліку, прапорці з'являються м'яко. 0 — миттєво; для швидкої гри добре 20–40%. Логіка гри від цього не чекає — кліки працюють одразу.", L"Cells open in a wave from the click, flags appear softly. 0 — instant; for fast play, try 20–40%. Game logic never waits for it — clicks work immediately."), C_SUB, DT_LEFT | DT_WORDBREAK);
-    y += S(50);
-    const RECT fr = { pad, y, pw - pad, y + S(42) };
-    rrect(fr, (float)S(10), panelHover == HT_FIST ? blend(cardBg(), C_HOVER, 80) : cardBg());
-    RECT ft = { fr.left + S(14), fr.top, fr.right - S(70), fr.bottom };
+    y += PS(50);
+    const RECT fr = { pad, y, pw - pad, y + PS(42) };
+    rrect(fr, (float)PS(10), panelHover == HT_FIST ? blend(cardBg(), C_HOVER, 80) : cardBg());
+    RECT ft = { fr.left + PS(14), fr.top, fr.right - PS(70), fr.bottom };
     textBox(dc, pfBold, ft, T(L"Механічний кулак і удар при парируванні", L"Mechanical fist and punch on parry"), C_TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
-    const RECT sw = { fr.right - S(58), fr.top + S(11), fr.right - S(14), fr.bottom - S(11) };
+    const RECT sw = { fr.right - PS(58), fr.top + PS(11), fr.right - PS(14), fr.bottom - PS(11) };
     stSwitch(sw, fistOn, panelHover == HT_FIST);
     addHit(fr, HT_FIST);
-    y += S(52);
-    const RECT dr2 = { pad, y, pw - pad, y + S(42) };
-    rrect(dr2, (float)S(10), panelHover == HT_DISCORD ? blend(cardBg(), C_HOVER, 80) : cardBg());
-    RECT dt = { dr2.left + S(14), dr2.top, dr2.right - S(70), dr2.bottom };
+    y += PS(52);
+    const RECT dr2 = { pad, y, pw - pad, y + PS(42) };
+    rrect(dr2, (float)PS(10), panelHover == HT_DISCORD ? blend(cardBg(), C_HOVER, 80) : cardBg());
+    RECT dt = { dr2.left + PS(14), dr2.top, dr2.right - PS(70), dr2.bottom };
     textBox(dc, pfBold, dt, T(L"Показувати гру в Discord", L"Show the game in Discord"), C_TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     const LONG ds = dcStatus;
     const wchar_t* dst = !discordOn ? L"" : ds == DC_LIVE ? T(L"підключено", L"connected") : ds == DC_NODISCORD ? T(L"Discord не запущено", L"Discord isn't running")
                        : ds == DC_NOID ? T(L"потрібен Application ID", L"needs an Application ID") : ds == DC_BADID ? T(L"невірний Application ID", L"invalid Application ID") : L"";
     textBox(dc, pfText, dt, dst, ds == DC_LIVE ? C_WIN : C_SUB, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
-    const RECT sw2 = { dr2.right - S(58), dr2.top + S(11), dr2.right - S(14), dr2.bottom - S(11) };
+    const RECT sw2 = { dr2.right - PS(58), dr2.top + PS(11), dr2.right - PS(14), dr2.bottom - PS(11) };
     stSwitch(sw2, discordOn, panelHover == HT_DISCORD);
     addHit(dr2, HT_DISCORD);
-    y += S(58);
+    y += PS(58);
     y = mediaSection(dc, y, X_SOUNDS, 0, T(L"Свої звуки", L"Own sounds"));
     y = mediaSection(dc, y, X_GIFS, 2, T(L"Свої гіфки", L"Own GIFs"));
     RECT nr = { pad, y, pw - pad, ph - pad };
@@ -906,22 +907,22 @@ static void drawPanel(HDC dc) {
     const RECT all = { 0, 0, pw, ph };
     fill(dc, all, C_BG);
     SetBkMode(dc, TRANSPARENT);
-    const int pad = panelKind == PK_HELP ? S(20) : S(16);
-    textAt(dc, pfTitle, pad, pad - S(2), panelKind == PK_SHOP ? T(L"Магазин", L"Shop") : panelKind == PK_HELP ? T(L"Керування", L"Controls") : panelKind == PK_EDITOR ? T(L"Редактор теми", L"Theme editor") : panelKind == PK_SETTINGS ? T(L"Налаштування", L"Settings") : profName, C_TEXT);
+    const int pad = panelKind == PK_HELP ? PS(20) : PS(16);
+    textAt(dc, pfTitle, pad, pad - PS(2), panelKind == PK_SHOP ? T(L"Магазин", L"Shop") : panelKind == PK_HELP ? T(L"Керування", L"Controls") : panelKind == PK_EDITOR ? T(L"Редактор теми", L"Theme editor") : panelKind == PK_SETTINGS ? T(L"Налаштування", L"Settings") : profName, C_TEXT);
     if (panelKind == PK_SHOP || panelKind == PK_STATS) {
         int into = 0, need = 1;
         const int lvl = levelOf(xpTotal(), &into, &need);
-        const int cy = pad + S(16);
+        const int cy = pad + PS(16);
         wchar_t b[32];
         wsprintfW(b, L"%I64d", coins());
-        const int cw2 = textW(dc, pfBold, b) + S(26);
+        const int cw2 = textW(dc, pfBold, b) + PS(26);
         coinAmount(dc, pfBold, pw - pad - cw2, cy, NULL, coins(), C_TEXT);
         wchar_t lv[64];
         if (panelKind == PK_STATS) wsprintfW(lv, T(L"Рівень %d  ·  %d / %d XP", L"Level %d  ·  %d / %d XP"), lvl, into, need);
         else wsprintfW(lv, T(L"Рівень %d", L"Level %d"), lvl);
-        const int lw = textW(dc, pfBold, lv) + S(20);
-        const RECT pill = { pw - pad - cw2 - S(12) - lw, cy - S(13), pw - pad - cw2 - S(12), cy + S(13) };
-        rrect(pill, S(13) * 1.f, blend(C_BG, C_ACCENT, 50));
+        const int lw = textW(dc, pfBold, lv) + PS(20);
+        const RECT pill = { pw - pad - cw2 - PS(12) - lw, cy - PS(13), pw - pad - cw2 - PS(12), cy + PS(13) };
+        rrect(pill, PS(13) * 1.f, blend(C_BG, C_ACCENT, 50));
         textBox(dc, pfBold, pill, lv, C_ACCENT, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     }
     if (panelKind == PK_SHOP) drawShop(dc);
@@ -930,7 +931,7 @@ static void drawPanel(HDC dc) {
     else if (panelKind == PK_SETTINGS) drawSettings(dc);
     else drawHelp(dc, true);
     if (panelKind == PK_SHOP && panelMsg[0]) {
-        RECT mr = { pad, ph - pad - S(22), pw - pad, ph - pad };
+        RECT mr = { pad, ph - pad - PS(22), pw - pad, ph - pad };
         textBox(dc, pfBold, mr, panelMsg, panelMsgCol, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
 }
@@ -1073,12 +1074,33 @@ static LRESULT CALLBACK PanelProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 static const wchar_t* panelTitle(int kind) { return kind == PK_SHOP ? T(L"Магазин", L"Shop") : kind == PK_STATS ? T(L"Статистика", L"Stats") : kind == PK_EDITOR ? T(L"Редактор теми", L"Theme editor") : kind == PK_SETTINGS ? T(L"Налаштування", L"Settings") : T(L"Керування", L"Controls"); }
 
 static void panelSize(int kind) {
-    pw = kind == PK_SHOP || kind == PK_EDITOR ? S(780) : kind == PK_STATS ? S(740) : kind == PK_SETTINGS ? S(640) : S(900);
-    ph = kind == PK_SHOP ? S(600) : kind == PK_EDITOR ? S(464) : kind == PK_SETTINGS ? S(660) : S(360);
+    pw = kind == PK_SHOP || kind == PK_EDITOR ? PS(780) : kind == PK_STATS ? PS(740) : kind == PK_SETTINGS ? PS(640) : PS(900);
+    ph = kind == PK_SHOP ? PS(600) : kind == PK_EDITOR ? PS(464) : kind == PK_SETTINGS ? PS(660) : PS(360);
     if (kind == PK_HELP) {
         HDC dc = CreateCompatibleDC(NULL);
         ph = drawHelp(dc, false);
         DeleteDC(dc);
+    }
+}
+
+static void panelFit(int kind, const RECT& work, int* w, int* hgt) {
+    panelDpi = (int)dpi;
+    panelPct = scalePct;
+    for (;;) {
+        del(pfTitle); del(pfText); del(pfBold); del(pfBig);
+        pfTitle = mkFont(PS(26), FW_BOLD, L"Segoe UI");
+        pfText = mkFont(PS(14), FW_NORMAL, L"Segoe UI");
+        pfBold = mkFont(PS(14), FW_BOLD, L"Segoe UI");
+        pfBig = mkFont(PS(30), FW_NORMAL, L"Segoe UI Symbol");
+        panelSize(kind);
+        RECT r = { 0, 0, pw, ph };
+        if (pAdjustForDpi) pAdjustForDpi(&r, WS_CAPTION | WS_SYSMENU, FALSE, 0, dpi);
+        else AdjustWindowRectEx(&r, WS_CAPTION | WS_SYSMENU, FALSE, 0);
+        *w = r.right - r.left;
+        *hgt = r.bottom - r.top;
+        const int aw = work.right - work.left - (*w - pw), ah = work.bottom - work.top - (*hgt - ph);
+        if ((pw <= aw && ph <= ah) || panelPct <= 50) return;
+        panelPct = imax(50, imin(panelPct - 1, imin(MulDiv(panelPct, aw, pw), MulDiv(panelPct, ah, ph))));
     }
 }
 
@@ -1090,18 +1112,18 @@ static void openPanel(int kind) {
     panelHover = -1;
     if (kind == PK_STATS) statsTab = mode;
     if (kind == PK_EDITOR) edInit();
-    del(pfTitle); del(pfText); del(pfBold); del(pfBig);
-    pfTitle = mkFont(S(26), FW_BOLD, L"Segoe UI");
-    pfText = mkFont(S(14), FW_NORMAL, L"Segoe UI");
-    pfBold = mkFont(S(14), FW_BOLD, L"Segoe UI");
-    pfBig = mkFont(S(30), FW_NORMAL, L"Segoe UI Symbol");
-    panelSize(kind);
-    RECT r = { 0, 0, pw, ph };
-    if (pAdjustForDpi) pAdjustForDpi(&r, WS_CAPTION | WS_SYSMENU, FALSE, 0, dpi);
-    else AdjustWindowRectEx(&r, WS_CAPTION | WS_SYSMENU, FALSE, 0);
-    const int w = r.right - r.left, hgt = r.bottom - r.top;
+    RECT at;
+    GetWindowRect(panelWnd ? panelWnd : hwnd, &at);
+    MONITORINFO mi = {};
+    mi.cbSize = sizeof mi;
+    GetMonitorInfoW(MonitorFromRect(&at, MONITOR_DEFAULTTONEAREST), &mi);
+    int w, hgt;
+    panelFit(kind, mi.rcWork, &w, &hgt);
+    int x = panelWnd ? at.left : (at.left + at.right - w) / 2, y = panelWnd ? at.top : (at.top + at.bottom - hgt) / 2;
+    x = imax((int)mi.rcWork.left, imin(x, (int)mi.rcWork.right - w));
+    y = imax((int)mi.rcWork.top, imin(y, (int)mi.rcWork.bottom - hgt));
     if (panelWnd) {
-        SetWindowPos(panelWnd, NULL, 0, 0, w, hgt, SWP_NOMOVE | SWP_NOZORDER);
+        SetWindowPos(panelWnd, NULL, x, y, w, hgt, SWP_NOZORDER);
         SetWindowTextW(panelWnd, panelTitle(kind));
         InvalidateRect(panelWnd, NULL, FALSE);
         SetForegroundWindow(panelWnd);
@@ -1118,14 +1140,6 @@ static void openPanel(int kind) {
         RegisterClassExW(&wc);
         reg = true;
     }
-    RECT mr;
-    GetWindowRect(hwnd, &mr);
-    MONITORINFO mi = {};
-    mi.cbSize = sizeof mi;
-    GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi);
-    int x = (mr.left + mr.right - w) / 2, y = (mr.top + mr.bottom - hgt) / 2;
-    x = imax((int)mi.rcWork.left, imin(x, (int)mi.rcWork.right - w));
-    y = imax((int)mi.rcWork.top, imin(y, (int)mi.rcWork.bottom - hgt));
     panelWnd = CreateWindowExW(0, L"FastMinesPanel", panelTitle(kind), WS_CAPTION | WS_SYSMENU | WS_POPUP, x, y, w, hgt, hwnd, NULL, hInst, NULL);
     styleWindow(panelWnd);
     SendMessageW(panelWnd, WM_SETICON, ICON_SMALL, (LPARAM)GetClassLongPtrW(hwnd, GCLP_HICONSM));

@@ -127,6 +127,8 @@ static void initPaths() {
 
 static void appPath(wchar_t* b) { wcpy(b, saveDir); wcat(b, L"app.ini"); }
 static void profPath(wchar_t* b, const wchar_t* name) { wcpy(b, saveDir); wcat(b, name); wcat(b, L".profile"); }
+static void worldPathOf(wchar_t* b, const wchar_t* name) { wcpy(b, saveDir); wcat(b, name); wcat(b, L".world"); }
+static bool sameName(const wchar_t* a, const wchar_t* b) { return CompareStringOrdinal(a, -1, b, -1, TRUE) == CSTR_EQUAL; }
 
 static bool validName(const wchar_t* s) {
     const int n = wlen(s);

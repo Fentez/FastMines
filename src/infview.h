@@ -428,7 +428,7 @@ static void ivFeedAnims(int32_t ox, int32_t oy) {
     iLogN = 0;
 }
 
-static void ivWorldPath(wchar_t* b) { wcpy(b, saveDir); wcat(b, profName); wcat(b, L".world"); }
+static void ivWorldPath(wchar_t* b) { worldPathOf(b, profName); }
 static void ivSave() {
     if (mode != ENDLESS) return;
     iCamX = (float)ivCX;

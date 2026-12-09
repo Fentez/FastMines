@@ -361,7 +361,7 @@ static bool vbSetup(Vorb* v, VbBits& b) {
         r.psize = (int)vbRead(b, 24) + 1;
         r.classes = (int)vbRead(b, 6) + 1;
         r.classbook = (int)vbRead(b, 8);
-        if (r.classbook >= v->nbooks) return false;
+        if (r.classbook >= v->nbooks || v->books[r.classbook].dim > 64) return false;
         uint8_t casc[64];
         for (int k = 0; k < r.classes; ++k) {
             const int low = (int)vbRead(b, 3);

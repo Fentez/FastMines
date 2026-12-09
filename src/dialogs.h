@@ -2,6 +2,7 @@
 
 static void switchProfile(const wchar_t* name);
 static void setLevel(int l);
+static void setTitle();
 
 enum { IDC_W = 201, IDC_H, IDC_M, IDC_HINT };
 enum { IDC_PLIST = 301, IDC_PNAME, IDC_PSEL, IDC_PNEW, IDC_PREN, IDC_PDEL, IDC_PINFO, IDC_PHINT, IDC_MSG = 400 };
@@ -354,45 +355,51 @@ static INT_PTR CALLBACK ProfileProc(HWND d, UINT msg, WPARAM wp, LPARAM lp) {
             return TRUE;
         case IDC_PNEW:
             if (!readName(d, a)) return TRUE;
-            if (profileExists(a) || !wcmp(a, profName)) { msgDialog(d, T(L"Профіль", L"Profile"), T(L"Такий профіль уже є.", L"This profile already exists."), T(L"Зрозуміло", L"Got it")); return TRUE; }
-            saveProfNow();
-            profKv.n = 0;
-            wcpy(profName, a);
-            saveProfNow();
+            if (profileExists(a) || sameName(a, profName)) { msgDialog(d, T(L"Профіль", L"Profile"), T(L"Такий профіль уже є.", L"This profile already exists."), T(L"Зрозуміло", L"Got it")); return TRUE; }
+            worldPathOf(pa, a);
+            DeleteFileW(pa);
             switchProfile(a);
+            saveProfNow();
             fillProfiles(d);
             SetDlgItemTextW(d, IDC_PNAME, L"");
             return TRUE;
-        case IDC_PREN:
+        case IDC_PREN: {
             if (!selectedProfile(d, a) || !readName(d, b)) return TRUE;
             if (profileExists(b)) { msgDialog(d, T(L"Профіль", L"Profile"), T(L"Такий профіль уже є.", L"This profile already exists."), T(L"Зрозуміло", L"Got it")); return TRUE; }
-            if (!wcmp(a, profName)) saveProfNow();
+            const bool cur = sameName(a, profName);
+            if (cur) saveProfNow();
             profPath(pa, a); profPath(pb, b);
             if (!MoveFileW(pa, pb)) { msgDialog(d, T(L"Профіль", L"Profile"), T(L"Не вдалося перейменувати файл профілю.", L"Couldn't rename the profile file."), T(L"Зрозуміло", L"Got it")); return TRUE; }
-            if (!wcmp(a, profName)) { wcpy(profName, b); saveAppPending = true; refreshAll(); }
+            worldPathOf(pa, a); worldPathOf(pb, b);
+            if (GetFileAttributesW(pa) != INVALID_FILE_ATTRIBUTES) MoveFileExW(pa, pb, MOVEFILE_REPLACE_EXISTING);
+            else DeleteFileW(pb);
+            if (cur) { wcpy(profName, b); saveAppPending = true; setTitle(); refreshAll(); }
             fillProfiles(d);
             SetDlgItemTextW(d, IDC_PNAME, L"");
             return TRUE;
+        }
         case IDC_PDEL: {
             if (!selectedProfile(d, a)) return TRUE;
             wchar_t q[200];
             wsprintfW(q, T(L"Видалити профіль «%s» назавжди?\nЙого рівень, монети, покупки й статистика зникнуть.", L"Delete profile “%s” forever?\nIts level, coins, purchases and stats will be gone."), a);
             if (!msgDialog(d, T(L"Видалити профіль", L"Delete profile"), q, T(L"Видалити", L"Delete"), T(L"Скасувати", L"Cancel"), true)) return TRUE;
-            profPath(pa, a);
-            if (!wcmp(a, profName)) {
+            if (sameName(a, profName)) {
                 static wchar_t names[64][32];
                 const int n = listProfiles(names, 64);
-                int other = -1;
-                for (int i = 0; i < n; ++i) if (wcmp(names[i], a)) { other = i; break; }
-                DeleteFileW(pa);
-                if (other >= 0) switchProfile(names[other]);
-                else {
-                    profKv.n = 0;
-                    wcpy(profName, wcmp(a, T(L"Гравець", L"Player")) ? T(L"Гравець", L"Player") : T(L"Гравець 2", L"Player 2"));
-                    saveProfNow();
-                    switchProfile(profName);
+                const wchar_t* next = nullptr;
+                for (int i = 0; i < n && !next; ++i) if (!sameName(names[i], a)) next = names[i];
+                if (!next) {
+                    next = sameName(a, T(L"Гравець", L"Player")) ? T(L"Гравець 2", L"Player 2") : T(L"Гравець", L"Player");
+                    worldPathOf(pb, next);
+                    DeleteFileW(pb);
                 }
-            } else DeleteFileW(pa);
+                switchProfile(next);
+                saveProfNow();
+            }
+            profPath(pa, a);
+            DeleteFileW(pa);
+            worldPathOf(pa, a);
+            DeleteFileW(pa);
             fillProfiles(d);
             return TRUE;
         }
